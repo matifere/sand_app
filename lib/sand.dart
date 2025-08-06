@@ -23,6 +23,11 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   double y = 200;
 
+  RangeValues grainSpawnRange = const RangeValues(
+    0.4,
+    0.6,
+  ); // entre 40% y 60% del ancho
+
   @override
   void initState() {
     super.initState();
@@ -32,7 +37,6 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
-      
     );
 
     _controller.addListener(() {
@@ -56,53 +60,87 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Sand Simulation',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.orange,
+      ),
       backgroundColor: Colors.orangeAccent,
-      body: Stack(
+      body: Column(
         children: [
           Center(
-            child: Container(
-              height: 307,
-              width: 307,
-              decoration: BoxDecoration(
-                color: Colors.yellow[200],
-                border: Border.all(color: Colors.brown, width: 5),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  final height = constraints.maxHeight;
-              
-                  if (!initialized) {
-                    cellSize = 4;
-                    cols = (width ~/ cellSize);
-                    rows = (height ~/ cellSize);
-                    grid = List.generate(rows, (_) => List.filled(cols, false));
-                    initialized = true;
-                  }
-              
-                  return Center(
-                    child: SizedBox(
-                      width: cols * cellSize,
-                      height: rows * cellSize,
-                      child: CustomPaint(painter: SandPaint(grains)),
-                    ),
-                  );
+            child: SizedBox(
+              width: 330,
+              child: RangeSlider(
+                values: grainSpawnRange,
+                onChanged: (RangeValues values) {
+                  setState(() {
+                    grainSpawnRange = values;
+                  });
                 },
+                activeColor: Colors.brown,
+                inactiveColor: Colors.brown.shade100,
               ),
             ),
           ),
-          Center(
-            child: Container(
-              height: 302,
-              width: 302,
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                border: Border.all(color: Colors.brown, width: 10),
-                borderRadius: BorderRadius.circular(10),
+          Stack(
+            children: [
+              Center(
+                child: Container(
+                  height: 307,
+                  width: 307,
+                  decoration: BoxDecoration(
+                    color: Colors.yellow[200],
+                    border: Border.all(color: Colors.brown, width: 5),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      final height = constraints.maxHeight;
+
+                      if (!initialized) {
+                        cellSize = 4;
+                        cols = (width ~/ cellSize);
+                        rows = (height ~/ cellSize);
+                        grid = List.generate(
+                          rows,
+                          (_) => List.filled(cols, false),
+                        );
+                        initialized = true;
+                      }
+
+                      return Center(
+                        child: SizedBox(
+                          width: cols * cellSize,
+                          height: rows * cellSize,
+                          child: CustomPaint(painter: SandPaint(grains)),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-          )
-          )
+              Center(
+                child: Container(
+                  height: 305,
+                  width: 302,
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    border: Border.all(color: Colors.brown, width: 10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -139,7 +177,6 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
         moved = true;
       }
 
-      
       if (!moved) {
         grain.isActive = false;
       }
@@ -151,7 +188,11 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
   }
 
   void addGrain() {
-    int col = Random().nextInt(cols);
+    int min = (grainSpawnRange.start * cols).toInt().clamp(0, cols - 1);
+    int max = (grainSpawnRange.end * cols).toInt().clamp(0, cols - 1);
+
+    int col = Random().nextInt(max - min + 1) + min;
+
     if (!grid[0][col]) {
       grid[0][col] = true;
       grains.add(Grain(Offset(col * cellSize, 0)));
