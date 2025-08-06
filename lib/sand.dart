@@ -23,10 +23,34 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   double y = 200;
 
-  RangeValues grainSpawnRange = const RangeValues(
-    0.4,
-    0.6,
-  ); // entre 40% y 60% del ancho
+  Color baseColor = Colors.yellow;
+
+  final availableColors = {
+    'Yellow': Colors.yellow,
+    'Red': Colors.red,
+    'Green': Colors.green,
+    'Blue': Colors.blue,
+    'Black': Colors.black,
+    'white': Colors.white,
+    'Brown': Colors.brown,
+    'Orange': Colors.orange,
+    'Purple': Colors.purple,
+    'Pink': Colors.pink,
+    'Teal': Colors.teal,
+    'Grey': Colors.grey,
+    'Cyan': Colors.cyan,
+    'Indigo': Colors.indigo,
+    'Amber': Colors.amber,
+    'Lime': Colors.lime,
+    'Deep Orange': Colors.deepOrange,
+    'Light Blue': Colors.lightBlue,
+    'Light Green': Colors.lightGreen,
+    'Light Purple': Colors.deepPurple.shade100,
+  };
+
+  bool isPaused = true;
+
+  RangeValues grainSpawnRange = const RangeValues(0.4, 0.6);
 
   @override
   void initState() {
@@ -40,13 +64,25 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
     );
 
     _controller.addListener(() {
-      setState(() {
-        addGrain();
-        updateGrains();
-      });
+      if (!isPaused) {
+        setState(() {
+          addGrain();
+          updateGrains();
+        });
+      }
     });
 
     _controller.repeat(period: const Duration(milliseconds: 100));
+  }
+
+  void resetSimulation() {
+    setState(() {
+      isPaused = true;
+
+      grains.clear();
+
+      grid = List.generate(rows, (_) => List.filled(cols, false));
+    });
   }
 
   @override
@@ -75,6 +111,35 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
       backgroundColor: Colors.orangeAccent,
       body: Column(
         children: [
+          SizedBox(height: 50),
+          Center(
+            child: SizedBox(
+              width: 300,
+              child: DropdownButton<Color>(
+                value: baseColor,
+                isExpanded: true,
+                dropdownColor: baseColor.withOpacity(0.8),
+                underline: Container(height: 2, color: Colors.brown),
+                borderRadius: BorderRadius.circular(10),
+                items: availableColors.entries.map((entry) {
+                  return DropdownMenuItem<Color>(
+                    value: entry.value,
+                    child: Text(
+                      entry.key,
+                      style: TextStyle(color: entry.value),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (Color? newColor) {
+                  if (newColor != null) {
+                    setState(() {
+                      baseColor = newColor;
+                    });
+                  }
+                },
+              ),
+            ),
+          ),
           Center(
             child: SizedBox(
               width: 330,
@@ -141,6 +206,30 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
               ),
             ],
           ),
+          SizedBox(height: 20),
+        ],
+      ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton(
+            heroTag: 'reset',
+            backgroundColor: Colors.red,
+            onPressed: resetSimulation,
+            child: const Icon(Icons.restart_alt),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton(
+            heroTag: 'pause',
+            backgroundColor: Colors.brown,
+            onPressed: () {
+              setState(() {
+                isPaused = !isPaused;
+              });
+            },
+            child: Icon(isPaused ? Icons.play_arrow : Icons.pause),
+          ),
         ],
       ),
     );
@@ -195,7 +284,7 @@ class _SandState extends State<Sand> with SingleTickerProviderStateMixin {
 
     if (!grid[0][col]) {
       grid[0][col] = true;
-      grains.add(Grain(Offset(col * cellSize, 0)));
+      grains.add(Grain(Offset(col * cellSize, 0), baseColor));
     }
   }
 }

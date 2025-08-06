@@ -6,12 +6,15 @@ class Grain {
   bool isActive;
   final Color color;
 
-  Grain(this.pos, {this.isActive = true})
-      : color = Color.fromARGB(
-          255,
-          193 + Random().nextInt(30),
-          186 + Random().nextInt(30),
-          100 + Random().nextInt(50),
-        );
+  Grain(this.pos, Color baseColor, {this.isActive = true})
+      : color = _generateVariant(baseColor);
+
+  static Color _generateVariant(Color base) {
+    final rand = Random();
+    int r = (base.red + rand.nextInt(30) - 15).clamp(0, 255);
+    int g = (base.green + rand.nextInt(30) - 15).clamp(0, 255);
+    int b = (base.blue + rand.nextInt(30) - 15).clamp(0, 255);
+    return Color.fromARGB(255, r, g, b);
+  }
 }
 
